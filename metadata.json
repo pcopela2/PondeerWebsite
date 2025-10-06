@@ -1,0 +1,8 @@
+{
+  "name": "Pondeer",
+  "description": "A React application that aggregates products from multiple Shopify stores into a single, unified e-commerce experience, now named Pondeer. Users can browse products, add them to a cart, and manage store connections (simulated).",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "prompt": ""
+}
