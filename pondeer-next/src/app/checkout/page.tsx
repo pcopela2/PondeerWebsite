@@ -1,250 +1,161 @@
-"use client";
+'use client';
 
-import React, { useState, FormEvent, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useCart } from '../../contexts/CartContext';
-import { useAuth } from '../../contexts/AuthContext';
-import { useOrders } from '../../contexts/OrderContext';
-import { ShippingAddress, PaymentDetails, CartItem } from '../../types';
-import { CreditCardIcon, LockClosedIcon, ShoppingBagIcon, InformationCircleIcon } from '@heroicons/react/24/outline';
-import LoadingSpinner from '../../components/LoadingSpinner';
+import { useState } from 'react';
+import Link from 'next/link';
+import { useCart } from '@/contexts/CartContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { CheckCircleIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 
-const CheckoutPage: React.FC = () => {
-  const router = useRouter();
-  const { cartItems, totalPrice, clearCart, itemCount } = useCart();
-  const { currentUser, isLoading: authLoading } = useAuth();
-  const { placeOrder, isLoading: orderLoading } = useOrders();
+export default function CheckoutPage() {
+  const { cartItems, clearCart, itemCount } = useCart();
+  const { currentUser } = useAuth();
+  const [checkoutUrls, setCheckoutUrls] = useState<Record<string, string>>({});
+  const [isProcessing, setIsProcessing] = useState<Record<string, boolean>>({});
 
-  const [shipping, setShipping] = useState<ShippingAddress>({
-    fullName: '',
-    addressLine1: '',
-    addressLine2: '',
-    city: '',
-    stateOrProvince: '',
-    postalCode: '',
-    country: 'USA', // Default
-    phoneNumber: '',
-  });
-
-  const [payment, setPayment] = useState({
-    cardholderName: '',
-    cardNumber: '', // Raw card number, will be masked for storage
-    expiryDate: '', // MM/YY
-    cvv: '',
-  });
-
-  const [formError, setFormError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!authLoading && !currentUser) {
-      router.push('/login');
+  const groupedByStore = cartItems.reduce((acc, item) => {
+    if (!acc[item.storeId]) {
+      acc[item.storeId] = {
+        storeName: item.storeName,
+        items: [],
+        subtotal: 0,
+      };
     }
-    if (itemCount === 0 && !authLoading) {
-      router.push('/cart');
-    }
-  }, [currentUser, authLoading, itemCount, router]);
+    acc[item.storeId].items.push(item);
+    acc[item.storeId].subtotal += item.price * item.quantity;
+    return acc;
+  }, {} as Record<string, { storeName: string; items: any[]; subtotal: number }>);
 
-  const handleShippingChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setShipping({ ...shipping, [e.target.name]: e.target.value });
+  const handleCheckout = async (storeId: string) => {
+    setIsProcessing(prev => ({ ...prev, [storeId]: true }));
+    
+    const checkoutUrl = `https://checkout-placeholder.com?store=${storeId}`;
+    setCheckoutUrls(prev => ({ ...prev, [storeId]: checkoutUrl }));
+    
+    window.open(checkoutUrl, '_blank');
+    setIsProcessing(prev => ({ ...prev, [storeId]: false }));
   };
 
-  const handlePaymentChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setPayment({ ...payment, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-
-    if (!currentUser) {
-      setFormError("You must be logged in to place an order.");
-      return;
-    }
     if (itemCount === 0) {
-      setFormError("Your cart is empty.");
-      router.push('/cart');
-      return;
-    }
+    return (
+      <div className="max-w-2xl mx-auto text-center py-20">
+        <h1 className="text-3xl font-bold text-gray-800 mb-4">No Items to Checkout</h1>
+        <p className="text-gray-600 mb-8">Your cart is empty</p>
+        <Link
+          href="/shop"
+          className="inline-block bg-purple-600 text-white py-3 px-6 rounded-md hover:bg-purple-700 transition-colors"
+        >
+          Continue Shopping
+        </Link>
+      </div>
+    );
+  }
 
-    // Basic validation
-    if (!shipping.fullName || !shipping.addressLine1 || !shipping.city || !shipping.postalCode || !shipping.country) {
-      setFormError("Please fill in all required shipping fields.");
-      return;
-    }
-    if (!payment.cardholderName || !payment.cardNumber || !payment.expiryDate || !payment.cvv) {
-      setFormError("Please fill in all required payment fields.");
-      return;
-    }
-     if (payment.cardNumber.replace(/\s/g, '').length < 13 || payment.cardNumber.replace(/\s/g, '').length > 19) {
-      setFormError("Invalid card number length.");
-      return;
-    }
-    if (!/^\d{3,4}$/.test(payment.cvv)) {
-        setFormError("Invalid CVV.");
-        return;
-    }
-    if (!/^(0[1-9]|1[0-2])\/?([0-9]{2})$/.test(payment.expiryDate)) {
-        setFormError("Invalid expiry date. Use MM/YY format.");
-        return;
-    }
-
-
-    const simulatedPaymentDetails: PaymentDetails = {
-      cardholderName: payment.cardholderName,
-      cardNumberMasked: `************${payment.cardNumber.slice(-4)}`,
-      expiryDate: payment.expiryDate,
-      paymentMethodType: 'Simulated Card', // Could infer from card number prefix in a real app
-    };
-
-    const order = await placeOrder(cartItems, shipping, simulatedPaymentDetails);
-
-    if (order) {
-      clearCart();
-      router.push(`/order-confirmation/${order.id}`);
-    } else {
-      setFormError("There was an issue placing your order. Please try again.");
-    }
-  };
-
-  if (authLoading) return <LoadingSpinner />;
-  if (!currentUser || itemCount === 0) return null; // Redirects handled by useEffect
+  const allCheckedOut = Object.keys(groupedByStore).every(storeId => checkoutUrls[storeId]);
 
   return (
-    <div className="max-w-4xl mx-auto py-8 px-4">
-      <h1 className="text-3xl font-bold text-gray-800 mb-8 flex items-center">
-        <ShoppingBagIcon className="h-8 w-8 mr-3 text-purple-600" /> Checkout
-      </h1>
+    <div className="max-w-4xl mx-auto">
+      <h1 className="text-3xl font-bold text-gray-800 mb-8">Checkout</h1>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {/* Order Summary */}
-        <div className="md:col-span-1 order-last md:order-first">
-          <div className="bg-gray-50 shadow-lg rounded-lg p-6 sticky top-24">
-            <h2 className="text-xl font-semibold text-gray-700 mb-4">Order Summary</h2>
-            {cartItems.map((item: CartItem) => (
-              <div key={item.id} className="flex justify-between items-start py-2 border-b last:border-b-0">
-                <div>
-                  <p className="font-medium text-gray-800">{item.name} (x{item.quantity})</p>
-                  <p className="text-sm text-gray-500">From: {item.storeSource}</p>
-                </div>
-                <p className="text-gray-700">${(item.price * item.quantity).toFixed(2)}</p>
-              </div>
-            ))}
-            <div className="mt-4 pt-4 border-t">
-              <div className="flex justify-between font-semibold text-lg text-gray-800">
-                <span>Total:</span>
-                <span>${totalPrice.toFixed(2)}</span>
-              </div>
-            </div>
-            <div className="mt-4 bg-yellow-50 border-l-4 border-yellow-400 p-3 rounded-md">
-                <div className="flex">
-                    <div className="flex-shrink-0">
-                    <InformationCircleIcon className="h-5 w-5 text-yellow-400" aria-hidden="true" />
-                    </div>
-                    <div className="ml-2">
-                    <p className="text-xs text-yellow-700">
-                        All payment and shipping details are for simulation purposes only. No real transaction will occur.
-                    </p>
-                    </div>
-                </div>
-            </div>
+      {Object.keys(groupedByStore).length > 1 && !allCheckedOut && (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-8">
+          <h2 className="text-lg font-semibold text-blue-900 mb-2">Multi-Store Checkout</h2>
+          <p className="text-blue-800">
+            Your items are from {Object.keys(groupedByStore).length} different stores. 
+            You'll complete a separate checkout for each store. Click the checkout button for each store below.
+          </p>
+        </div>
+      )}
+
+      {allCheckedOut && (
+        <div className="bg-green-50 border border-green-200 rounded-lg p-6 mb-8">
+          <div className="flex items-center mb-2">
+            <CheckCircleIcon className="h-6 w-6 text-green-600 mr-2" />
+            <h2 className="text-lg font-semibold text-green-900">All Checkouts Initiated</h2>
           </div>
+          <p className="text-green-800 mb-4">
+            You've opened checkout pages for all stores. Please complete your purchases in the opened tabs.
+          </p>
+          <button
+            onClick={() => {
+              if (confirm('Clear your cart? This cannot be undone.')) {
+                clearCart();
+              }
+            }}
+            className="bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition-colors"
+          >
+            Clear Cart
+          </button>
+        </div>
+      )}
+
+      <div className="space-y-6">
+        {Object.entries(groupedByStore).map(([storeId, { storeName, items, subtotal }]) => (
+          <div key={storeId} className="bg-white rounded-lg shadow-lg p-6">
+            <div className="flex justify-between items-start mb-4">
+                <div>
+                <h2 className="text-2xl font-bold text-gray-800">{storeName}</h2>
+                <p className="text-gray-600">{items.length} {items.length === 1 ? 'item' : 'items'}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-sm text-gray-600">Subtotal</p>
+                <p className="text-2xl font-bold text-purple-600">${subtotal.toFixed(2)}</p>
+              </div>
+            </div>
+
+            <div className="border-t pt-4 mb-4">
+              {items.map((item) => (
+                <div key={item.id} className="flex items-center space-x-4 mb-3">
+                  <img src={item.imageUrl} alt={item.title} className="w-16 h-16 object-cover rounded" />
+                  <div className="flex-1">
+                    <p className="font-medium text-gray-800">{item.title}</p>
+                    <p className="text-sm text-gray-600">Qty: {item.quantity} × ${item.price.toFixed(2)}</p>
+                    </div>
+                  <p className="font-semibold text-gray-800">
+                    ${(item.price * item.quantity).toFixed(2)}
+                    </p>
+                </div>
+              ))}
         </div>
 
-        {/* Shipping and Payment Forms */}
-        <div className="md:col-span-2">
-          <form onSubmit={handleSubmit} className="space-y-8">
-            {/* Shipping Address */}
-            <section className="bg-white shadow-lg rounded-lg p-6">
-              <h2 className="text-xl font-semibold text-gray-700 mb-4">Shipping Address</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="fullName" className="block text-sm font-medium text-gray-700">Full Name*</label>
-                  <input type="text" name="fullName" id="fullName" value={shipping.fullName} onChange={handleShippingChange} required className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500" />
+            {checkoutUrls[storeId] ? (
+              <div className="bg-green-50 border border-green-200 rounded-md p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center">
+                    <CheckCircleIcon className="h-5 w-5 text-green-600 mr-2" />
+                    <span className="text-green-800 font-medium">Checkout opened</span>
                 </div>
-                <div>
-                  <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700">Phone Number</label>
-                  <input type="tel" name="phoneNumber" id="phoneNumber" value={shipping.phoneNumber} onChange={handleShippingChange} className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500" />
-                </div>
-                <div className="sm:col-span-2">
-                  <label htmlFor="addressLine1" className="block text-sm font-medium text-gray-700">Address Line 1*</label>
-                  <input type="text" name="addressLine1" id="addressLine1" value={shipping.addressLine1} onChange={handleShippingChange} required className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500" />
-                </div>
-                <div className="sm:col-span-2">
-                  <label htmlFor="addressLine2" className="block text-sm font-medium text-gray-700">Address Line 2</label>
-                  <input type="text" name="addressLine2" id="addressLine2" value={shipping.addressLine2} onChange={handleShippingChange} className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500" />
-                </div>
-                <div>
-                  <label htmlFor="city" className="block text-sm font-medium text-gray-700">City*</label>
-                  <input type="text" name="city" id="city" value={shipping.city} onChange={handleShippingChange} required className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500" />
-                </div>
-                <div>
-                  <label htmlFor="stateOrProvince" className="block text-sm font-medium text-gray-700">State / Province*</label>
-                  <input type="text" name="stateOrProvince" id="stateOrProvince" value={shipping.stateOrProvince} onChange={handleShippingChange} required className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500" />
-                </div>
-                <div>
-                  <label htmlFor="postalCode" className="block text-sm font-medium text-gray-700">Postal Code*</label>
-                  <input type="text" name="postalCode" id="postalCode" value={shipping.postalCode} onChange={handleShippingChange} required className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500" />
-                </div>
-                <div>
-                  <label htmlFor="country" className="block text-sm font-medium text-gray-700">Country*</label>
-                   <select name="country" id="country" value={shipping.country} onChange={handleShippingChange} required className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500">
-                        <option value="USA">United States</option>
-                        <option value="CAN">Canada</option>
-                        <option value="GBR">United Kingdom</option>
-                        {/* Add more countries as needed */}
-                    </select>
+                  <button
+                    onClick={() => window.open(checkoutUrls[storeId], '_blank')}
+                    className="text-purple-600 hover:text-purple-800 font-medium"
+                  >
+                    Reopen Checkout
+                  </button>
                 </div>
               </div>
-            </section>
-
-            {/* Payment Details */}
-            <section className="bg-white shadow-lg rounded-lg p-6">
-              <h2 className="text-xl font-semibold text-gray-700 mb-4 flex items-center">
-                <CreditCardIcon className="h-6 w-6 mr-2 text-purple-600" /> Payment Details (Simulated)
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="sm:col-span-2">
-                  <label htmlFor="cardholderName" className="block text-sm font-medium text-gray-700">Cardholder Name*</label>
-                  <input type="text" name="cardholderName" id="cardholderName" value={payment.cardholderName} onChange={handlePaymentChange} required className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500" />
-                </div>
-                <div className="sm:col-span-2">
-                  <label htmlFor="cardNumber" className="block text-sm font-medium text-gray-700">Card Number*</label>
-                  <input type="text" name="cardNumber" id="cardNumber" value={payment.cardNumber} onChange={handlePaymentChange} placeholder="xxxx xxxx xxxx xxxx" required className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500" />
-                </div>
-                <div>
-                  <label htmlFor="expiryDate" className="block text-sm font-medium text-gray-700">Expiry Date (MM/YY)*</label>
-                  <input type="text" name="expiryDate" id="expiryDate" value={payment.expiryDate} onChange={handlePaymentChange} placeholder="MM/YY" required className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500" />
-                </div>
-                <div>
-                  <label htmlFor="cvv" className="block text-sm font-medium text-gray-700">CVV*</label>
-                  <input type="text" name="cvv" id="cvv" value={payment.cvv} onChange={handlePaymentChange} placeholder="123" required className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500" />
-                </div>
-              </div>
-            </section>
-            
-            {formError && (
-              <div className="bg-red-50 p-4 rounded-md">
-                <p className="text-sm text-red-700">{formError}</p>
-              </div>
-            )}
-
+            ) : (
             <button
-              type="submit"
-              disabled={orderLoading}
-              className="w-full bg-purple-600 text-white py-3 px-6 rounded-md hover:bg-purple-700 transition-colors text-lg font-semibold shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 flex items-center justify-center disabled:bg-purple-400"
-            >
-              {orderLoading ? (
-                <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-white mr-2"></div>
-              ) : (
-                <LockClosedIcon className="h-5 w-5 mr-2" />
-              )}
-              {orderLoading ? 'Processing...' : 'Place Order Securely (Simulated)'}
+                onClick={() => handleCheckout(storeId)}
+                disabled={isProcessing[storeId]}
+                className="w-full bg-purple-600 text-white py-3 px-6 rounded-md hover:bg-purple-700 transition-colors flex items-center justify-center font-semibold disabled:bg-gray-400"
+              >
+                {isProcessing[storeId] ? (
+                  'Processing...'
+                ) : (
+                  <>
+                    Checkout with {storeName}
+                    <ArrowRightIcon className="h-5 w-5 ml-2" />
+                  </>
+                )}
             </button>
-          </form>
+            )}
+          </div>
+        ))}
         </div>
+
+      <div className="mt-8 text-center text-sm text-gray-600">
+        <p>You'll be redirected to each store's secure checkout page.</p>
+        <p>Return here after completing all purchases.</p>
       </div>
     </div>
   );
-};
-
-export default CheckoutPage;
+}

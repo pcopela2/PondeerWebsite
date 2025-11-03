@@ -1,17 +1,16 @@
+'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { Product, StoreConfig, ProductCategory } from '../types';
+import { useState, useEffect, useMemo } from 'react';
 import { FunnelIcon, XMarkIcon, BuildingStorefrontIcon, TagIcon } from '@heroicons/react/24/outline';
 
 export interface FilterState {
-  selectedCategories: ProductCategory[];
+  selectedCategories: string[];
   selectedStoreId: string;
-  // Future filters like price range can be added here
 }
 
 interface FilterPaneProps {
-  allProducts: Product[];
-  stores: StoreConfig[];
+  allProducts: any[];
+  stores: any[];
   currentFilters: FilterState;
   onFilterChange: (newFilters: FilterState) => void;
   onClearAllFilters: () => void;
@@ -19,7 +18,7 @@ interface FilterPaneProps {
   onMobileClose?: () => void;
 }
 
-const FilterPane: React.FC<FilterPaneProps> = ({ 
+export default function FilterPane({ 
   allProducts, 
   stores, 
   currentFilters, 
@@ -27,7 +26,7 @@ const FilterPane: React.FC<FilterPaneProps> = ({
   onClearAllFilters,
   isMobileView,
   onMobileClose
-}) => {
+}: FilterPaneProps) {
   const [internalFilters, setInternalFilters] = useState<FilterState>(currentFilters);
 
   useEffect(() => {
@@ -35,12 +34,12 @@ const FilterPane: React.FC<FilterPaneProps> = ({
   }, [currentFilters]);
 
   const availableCategories = useMemo(() => {
-    const categories = new Set<ProductCategory>();
+    const categories = new Set<string>();
     allProducts.forEach(product => categories.add(product.category));
     return Array.from(categories).sort();
   }, [allProducts]);
 
-  const handleCategoryChange = (category: ProductCategory) => {
+  const handleCategoryChange = (category: string) => {
     const newSelectedCategories = internalFilters.selectedCategories.includes(category)
       ? internalFilters.selectedCategories.filter(c => c !== category)
       : [...internalFilters.selectedCategories, category];
@@ -54,15 +53,15 @@ const FilterPane: React.FC<FilterPaneProps> = ({
   const handleApplyFilters = () => {
     onFilterChange(internalFilters);
     if (isMobileView && onMobileClose) {
-      onMobileClose(); // Close modal on apply for mobile
+      onMobileClose();
     }
   };
   
   const handleClearLocalFilters = () => {
     setInternalFilters({ selectedCategories: [], selectedStoreId: ''});
     onClearAllFilters(); 
-     if (isMobileView && onMobileClose) {
-      onMobileClose(); // Close modal on clear for mobile
+    if (isMobileView && onMobileClose) {
+      onMobileClose();
     }
   };
 
@@ -72,20 +71,19 @@ const FilterPane: React.FC<FilterPaneProps> = ({
         <div className="flex justify-between items-center mb-4 pb-3 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-800">Filters</h2>
           <button onClick={onMobileClose} aria-label="Close filters" className="-mr-2 p-2 text-gray-400 hover:text-gray-500">
-              <XMarkIcon className="h-6 w-6"/>
+            <XMarkIcon className="h-6 w-6"/>
           </button>
         </div>
       )}
       
       <div className="flex-grow">
         {!isMobileView && (
-            <h3 className="text-lg font-semibold text-gray-700 mb-4 flex items-center">
-                <FunnelIcon className="h-5 w-5 mr-2 text-purple-600" />
-                Filter Products
-            </h3>
+          <h3 className="text-lg font-semibold text-gray-700 mb-4 flex items-center">
+            <FunnelIcon className="h-5 w-5 mr-2 text-purple-600" />
+            Filter Products
+          </h3>
         )}
 
-        {/* Store Filter */}
         <div className="mb-6">
           <label htmlFor="store-filter" className="block text-sm font-medium text-gray-700 mb-1 flex items-center">
             <BuildingStorefrontIcon className="h-4 w-4 mr-1 text-gray-500" /> Store
@@ -103,7 +101,6 @@ const FilterPane: React.FC<FilterPaneProps> = ({
           </select>
         </div>
 
-        {/* Category Filter */}
         <div className="mb-6">
           <label className="block text-sm font-medium text-gray-700 mb-2 flex items-center">
             <TagIcon className="h-4 w-4 mr-1 text-gray-500" /> Categories
@@ -112,7 +109,7 @@ const FilterPane: React.FC<FilterPaneProps> = ({
             {availableCategories.map(category => (
               <div key={category} className="flex items-center">
                 <input
-                  id={`category-${category}-${isMobileView ? 'mobile' : 'desktop'}`} // Ensure unique IDs if pane rendered twice (not the case here but good practice)
+                  id={`category-${category}-${isMobileView ? 'mobile' : 'desktop'}`}
                   type="checkbox"
                   checked={internalFilters.selectedCategories.includes(category)}
                   onChange={() => handleCategoryChange(category)}
@@ -127,8 +124,7 @@ const FilterPane: React.FC<FilterPaneProps> = ({
         </div>
       </div>
       
-      {/* Apply and Clear Buttons */}
-      <div className="mt-auto pt-4 border-t border-gray-200 space-y-2"> {/* mt-auto pushes to bottom */}
+      <div className="mt-auto pt-4 border-t border-gray-200 space-y-2">
         <button
           onClick={handleApplyFilters}
           className="w-full bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 transition-colors text-sm font-medium"
@@ -144,6 +140,4 @@ const FilterPane: React.FC<FilterPaneProps> = ({
       </div>
     </aside>
   );
-};
-
-export default FilterPane;
+}

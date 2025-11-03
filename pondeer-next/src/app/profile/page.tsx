@@ -1,82 +1,141 @@
-"use client";
+'use client';
 
-import React, { useState, useEffect } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
-import { useRouter } from 'next/navigation';
-import { UserCircleIcon, ArrowLeftOnRectangleIcon } from '@heroicons/react/24/solid'; // Adjusted icons
-import LoadingSpinner from '../../components/LoadingSpinner';
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { UserCircleIcon } from '@heroicons/react/24/outline';
 
-const ProfilePage: React.FC = () => {
-  const { currentUser, isLoading: authLoading, logout } = useAuth();
-  const router = useRouter();
+export default function ProfilePage() {
+  const { currentUser, refreshUser } = useAuth();
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [message, setMessage] = useState('');
 
-  const handleLogout = () => {
-    logout();
-    router.push('/'); // Redirect to home after logout
+  useEffect(() => {
+    if (currentUser) {
+      setFirstName(currentUser.firstName || '');
+      setLastName(currentUser.lastName || '');
+    }
+  }, [currentUser]);
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    setMessage('');
+
+    try {
+      const res = await fetch('/api/profile/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ firstName, lastName }),
+      });
+
+      if (res.ok) {
+        setMessage('Profile updated successfully');
+        setIsEditing(false);
+        await refreshUser();
+      } else {
+        setMessage('Failed to update profile');
+      }
+    } catch {
+      setMessage('Failed to update profile');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  if (authLoading) {
-    return <LoadingSpinner />;
-  }
-
-  if (!currentUser) {
-    router.push('/login');
-    return <LoadingSpinner />;
-  }
-
   return (
-    <div className="max-w-4xl mx-auto py-8 px-4 space-y-10">
-      {/* User Profile Section */}
-      <section className="bg-white shadow-xl rounded-lg p-6 sm:p-8">
-        <div className="flex flex-col items-center sm:flex-row sm:items-start">
-          <UserCircleIcon className="h-24 w-24 sm:h-32 sm:w-32 text-purple-500 mb-6 sm:mb-0 sm:mr-8 flex-shrink-0" />
-          <div className="text-center sm:text-left">
-            <h1 className="text-3xl sm:text-4xl font-bold text-gray-800 mb-2">
-              {currentUser.firstName || currentUser.email.split('@')[0]}'s Profile
-            </h1>
-            <p className="text-gray-600 text-lg">Manage your account details.</p>
+    <div className="max-w-2xl mx-auto">
+      <div className="bg-white rounded-lg shadow-lg p-8">
+        <div className="flex items-center mb-6">
+          <UserCircleIcon className="h-16 w-16 text-purple-600 mr-4" />
+          <div>
+            <h1 className="text-3xl font-bold text-gray-800">Your Profile</h1>
+            <p className="text-gray-600">{currentUser?.email}</p>
           </div>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-gray-50 p-4 rounded-md shadow-sm">
-            <p className="text-sm font-medium text-gray-500">Email Address</p>
-            <p className="text-lg text-gray-900 break-all">{currentUser.email}</p>
+        {message && (
+          <div className={`mb-4 p-3 rounded ${message.includes('success') ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
+            {message}
           </div>
-          <div className="bg-gray-50 p-4 rounded-md shadow-sm">
-            <p className="text-sm font-medium text-gray-500">Role</p>
-            <p className="text-lg text-gray-900 capitalize">{currentUser.role.replace('_', ' ')}</p>
+        )}
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+            <input
+              type="email"
+              value={currentUser?.email || ''}
+              disabled
+              className="w-full px-4 py-2 border border-gray-300 rounded-md bg-gray-50"
+            />
           </div>
-          <div className="bg-gray-50 p-4 rounded-md shadow-sm md:col-span-2">
-            <p className="text-sm font-medium text-gray-500">User ID</p>
-            <p className="text-md text-gray-700 break-all">{currentUser.id}</p>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+            <input
+              type="text"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              disabled={!isEditing}
+              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500 disabled:bg-gray-50"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
+            <input
+              type="text"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              disabled={!isEditing}
+              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500 disabled:bg-gray-50"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+            <input
+              type="text"
+              value={currentUser?.role || ''}
+              disabled
+              className="w-full px-4 py-2 border border-gray-300 rounded-md bg-gray-50"
+            />
           </div>
         </div>
-        <div className="mt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <button 
-                className="text-sm text-purple-600 hover:text-purple-800 font-medium disabled:text-gray-400 order-2 sm:order-1" 
-                disabled
-            >
-                Edit Profile (Coming Soon)
-            </button>
+
+        <div className="mt-6 flex space-x-4">
+          {isEditing ? (
+            <>
+              <button
+                onClick={handleSave}
+                disabled={isSaving}
+                className="flex-1 bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700 transition-colors disabled:bg-gray-400"
+              >
+                {isSaving ? 'Saving...' : 'Save Changes'}
+              </button>
+              <button
+                onClick={() => {
+                  setIsEditing(false);
+                  setFirstName(currentUser?.firstName || '');
+                  setLastName(currentUser?.lastName || '');
+                }}
+                className="flex-1 border border-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+            </>
+          ) : (
             <button
-                onClick={handleLogout}
-                className="w-full sm:w-auto bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-md transition-colors flex items-center justify-center order-1 sm:order-2"
-                aria-label="Logout"
+              onClick={() => setIsEditing(true)}
+              className="w-full bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700 transition-colors"
             >
-                <ArrowLeftOnRectangleIcon className="h-5 w-5 mr-2" />
-                Logout
+              Edit Profile
             </button>
+          )}
         </div>
-      </section>
-      
-      <div className="mt-10 text-center">
-        <p className="text-sm text-gray-500">
-            Additional profile settings like password change and address management would be available in a full application.
-        </p>
       </div>
     </div>
   );
-};
-
-export default ProfilePage;
+}

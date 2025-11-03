@@ -1,30 +1,16 @@
-"use client";
+'use client';
 
-import React from 'react';
-import { AuthProvider } from '../contexts/AuthContext';
-import { CartProvider } from '../contexts/CartContext';
-import { StoreProvider } from '../contexts/StoreContext';
-import { ProductProvider } from '../contexts/ProductContext';
-import { LocationProvider } from '../contexts/LocationContext';
-import { OrderProvider } from '../contexts/OrderContext';
+import { AuthProvider } from '@/contexts/AuthContext';
+import { CartProvider } from '@/contexts/CartContext';
+import { LocationProvider } from '@/contexts/LocationContext';
 
-interface ProvidersProps {
-  children: React.ReactNode;
-}
-
-export default function Providers({ children }: ProvidersProps) {
+export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       <CartProvider>
-        <StoreProvider>
-          <ProductProvider>
-            <LocationProvider>
-              <OrderProvider>
-                {children}
-              </OrderProvider>
-            </LocationProvider>
-          </ProductProvider>
-        </StoreProvider>
+        <LocationProvider>
+          {children}
+        </LocationProvider>
       </CartProvider>
     </AuthProvider>
   );

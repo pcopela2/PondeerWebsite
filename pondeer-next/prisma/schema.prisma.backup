@@ -1,0 +1,429 @@
+// =============================================================================
+// PONDEER DATABASE SCHEMA
+// =============================================================================
+// This file defines the structure of our database using Prisma ORM
+// Prisma automatically generates TypeScript types from this schema
+// Learn more: https://pris.ly/d/prisma-schema
+
+// -----------------------------------------------------------------------------
+// Datasource Configuration
+// -----------------------------------------------------------------------------
+// This tells Prisma to use PostgreSQL (via Supabase)
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  // Use connection pooler for better performance in serverless environments
+  directUrl = env("DATABASE_URL")
+}
+
+// -----------------------------------------------------------------------------
+// Generator Configuration
+// -----------------------------------------------------------------------------
+// This generates TypeScript types and the Prisma Client
+generator client {
+  provider = "prisma-client-js"
+  // Enable preview features if needed
+  // previewFeatures = []
+}
+
+// =============================================================================
+// USER MANAGEMENT
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// User Model
+// -----------------------------------------------------------------------------
+// Stores all user accounts (customers, merchants, and admins)
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String   @map("password")  // DB column is "password", not "password_hash"
+  role         UserRole @default(USER)
+  
+  // Optional profile information
+  firstName String?   @map("firstName")  // DB uses camelCase
+  lastName  String?   @map("lastName")   // DB uses camelCase
+  
+  // Timestamps
+  createdAt DateTime @default(now()) @map("createdAt")  // DB uses camelCase
+  updatedAt DateTime @updatedAt @map("updatedAt")       // DB uses camelCase
+  
+  // Relations
+  sessions  Session[]  // User can have multiple active sessions
+  orders    Order[]    // User's purchase history
+  merchant  Merchant?  // If user is a merchant, link to their store
+  
+  @@map("User")  // DB table name is "User" with capital U
+}
+
+// Enum defining user roles for access control
+// Maps to database enum "Role"
+enum UserRole {
+  USER            // Regular customer (can browse and purchase)
+  STORE_OWNER     // Merchant who owns a store
+  STORE_ASSOCIATE // Store employee
+  ADMIN           // Platform administrator
+  
+  @@map("Role")
+}
+
+// -----------------------------------------------------------------------------
+// Session Model
+// -----------------------------------------------------------------------------
+// Tracks active user sessions for authentication
+model Session {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  token     String   @unique // JWT token
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([token])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// =============================================================================
+// MERCHANT & STORE MANAGEMENT
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// Merchant Model
+// -----------------------------------------------------------------------------
+// Represents a Shopify store owner who has connected their store
+model Merchant {
+  id          String         @id @default(cuid())
+  userId      String         @unique @map("user_id") // Link to User account
+  shopDomain  String         @unique @map("shop_domain") // e.g., "mystore.myshopify.com"
+  accessToken String         @map("access_token") // Encrypted Shopify access token
+  scopes      String         // OAuth scopes granted (comma-separated)
+  status      MerchantStatus @default(ACTIVE)
+  
+  // Sync tracking
+  lastSyncAt DateTime? @map("last_sync_at") // Last successful product sync
+  onboardedAt DateTime @default(now()) @map("onboarded_at")
+  
+  // Relations
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stores      Store[]      // A merchant can have multiple store locations
+  webhookLogs WebhookLog[] // Logs of all webhooks received from this merchant
+  
+  @@index([shopDomain])
+  @@index([userId])
+  @@index([status])
+  @@map("merchants")
+}
+
+// Enum for merchant account status
+enum MerchantStatus {
+  ACTIVE      // Store is active and syncing
+  INACTIVE    // Store is paused or disconnected
+  SUSPENDED   // Admin has suspended this merchant
+}
+
+// -----------------------------------------------------------------------------
+// Store Model
+// -----------------------------------------------------------------------------
+// Physical or virtual store location (a merchant may have multiple stores)
+model Store {
+  id          String   @id @default(cuid())
+  merchantId  String   @map("merchant_id")
+  name        String   // Store display name
+  description String?  @db.Text // About the store
+  imageUrl    String?  @map("image_url") // Store logo/banner
+  
+  // Address information (for location-based search)
+  addressLine1     String? @map("address_line1")
+  addressLine2     String? @map("address_line2")
+  city             String?
+  stateOrProvince  String? @map("state_or_province")
+  postalCode       String? @map("postal_code")
+  country          String?
+  
+  // Geolocation for radius-based filtering
+  latitude  Float?
+  longitude Float?
+  
+  // Store settings
+  status     StoreStatus      @default(ACTIVE)
+  categories ProductCategory[] // Categories this store offers
+  
+  // Timestamps
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  
+  // Relations
+  merchant   Merchant     @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  products   Product[]    // All products from this store
+  pageConfigs PageConfig[] // Store's custom page configurations
+  
+  @@index([merchantId])
+  @@index([status])
+  @@index([latitude, longitude]) // For geospatial queries
+  @@map("stores")
+}
+
+// Enum for store status
+enum StoreStatus {
+  ACTIVE   // Store is visible to customers
+  INACTIVE // Store is hidden from customers
+  PENDING  // Store setup not complete
+}
+
+// =============================================================================
+// PRODUCT CATALOG
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// Product Model
+// -----------------------------------------------------------------------------
+// Individual products synced from Shopify stores
+model Product {
+  id                String          @id @default(cuid())
+  storeId           String          @map("store_id")
+  
+  // Shopify identifiers (for syncing)
+  shopifyProductId  String          @map("shopify_product_id")
+  shopifyVariantId  String?         @map("shopify_variant_id") // If tracking variants
+  
+  // Product information
+  title       String
+  description String? @db.Text
+  handle      String  // URL-friendly slug
+  
+  // Pricing
+  price         Float // Current price
+  compareAtPrice Float? @map("compare_at_price") // Original price (for showing discounts)
+  currency      String @default("USD")
+  
+  // Media
+  imageUrl String? @map("image_url") // Primary product image
+  
+  // Organization
+  category ProductCategory
+  tags     String[] // Array of tag strings
+  
+  // Inventory
+  inventoryQty Int?    @map("inventory_qty")
+  status       ProductStatus @default(ACTIVE)
+  
+  // Analytics
+  purchaseCount Int      @default(0) @map("purchase_count") // For "popular items"
+  viewCount     Int      @default(0) @map("view_count") // Track product views
+  dateAdded     DateTime @default(now()) @map("date_added")
+  
+  // Timestamps
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  
+  // Relations
+  store      Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  orderItems OrderItem[] // Orders that include this product
+  
+  @@unique([shopifyProductId, storeId]) // Prevent duplicate products from same store
+  @@index([storeId])
+  @@index([shopifyProductId])
+  @@index([status])
+  @@index([category])
+  @@index([dateAdded]) // For "new arrivals" queries
+  @@index([purchaseCount]) // For "popular items" queries
+  @@map("products")
+}
+
+// Enum for product categories (matches your existing types)
+enum ProductCategory {
+  ELECTRONICS
+  APPAREL
+  HOME_GOODS
+  BOOKS
+  SPORTS_OUTDOORS
+  TOYS_GAMES
+  BEAUTY_HEALTH
+  AUTOMOTIVE
+  GROCERY
+  OTHER
+}
+
+// Enum for product visibility status
+enum ProductStatus {
+  ACTIVE      // Product is visible and available
+  INACTIVE    // Product is hidden from customers
+  OUT_OF_STOCK // Product is temporarily unavailable
+  ARCHIVED    // Product is no longer sold
+}
+
+// =============================================================================
+// ORDER MANAGEMENT
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// Order Model
+// -----------------------------------------------------------------------------
+// Customer orders (note: actual checkout happens on Shopify)
+model Order {
+  id              String      @id @default(cuid())
+  userId          String      @map("user_id")
+  
+  // Order details
+  totalAmount     Float       @map("total_amount")
+  status          OrderStatus @default(PENDING)
+  
+  // Shipping information (stored as JSON for flexibility)
+  shippingAddress Json        @map("shipping_address")
+  
+  // Shopify reference (if we track order completion)
+  shopifyOrderId  String?     @unique @map("shopify_order_id")
+  
+  // Timestamps
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  
+  // Relations
+  user  User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items OrderItem[] // Products in this order
+  
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+// Enum for order status
+enum OrderStatus {
+  PENDING     // Order created, awaiting payment
+  PROCESSING  // Payment received, preparing shipment
+  SHIPPED     // Order has been shipped
+  DELIVERED   // Order delivered to customer
+  CANCELLED   // Order was cancelled
+  COMPLETED   // Order is complete and closed
+}
+
+// -----------------------------------------------------------------------------
+// OrderItem Model
+// -----------------------------------------------------------------------------
+// Individual products within an order
+model OrderItem {
+  id              String @id @default(cuid())
+  orderId         String @map("order_id")
+  productId       String @map("product_id")
+  
+  // Item details (snapshot at time of purchase)
+  quantity        Int
+  priceAtPurchase Float   @map("price_at_purchase") // Price when ordered (may differ from current price)
+  storeName       String  @map("store_name") // Store name at time of purchase
+  productTitle    String  @map("product_title") // Product name at time of purchase
+  
+  // Relations
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+// =============================================================================
+// WEBHOOK & SYNC MANAGEMENT
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// WebhookLog Model
+// -----------------------------------------------------------------------------
+// Logs all webhooks received from Shopify for debugging and replay
+model WebhookLog {
+  id         String   @id @default(cuid())
+  merchantId String   @map("merchant_id")
+  
+  // Webhook details
+  topic   String // e.g., "products/create", "products/update"
+  payload Json   // Full webhook payload
+  
+  // Processing status
+  processed   Boolean   @default(false)
+  processedAt DateTime? @map("processed_at")
+  error       String?   @db.Text // Error message if processing failed
+  
+  // Timestamps
+  createdAt DateTime @default(now()) @map("created_at")
+  
+  // Relations
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Cascade)
+  
+  @@index([merchantId])
+  @@index([topic])
+  @@index([processed])
+  @@index([createdAt])
+  @@map("webhook_logs")
+}
+
+// =============================================================================
+// PAGE BUILDER SYSTEM
+// =============================================================================
+
+// -----------------------------------------------------------------------------
+// PageConfig Model
+// -----------------------------------------------------------------------------
+// Stores the JSON configuration for customizable pages (homepage and store pages)
+model PageConfig {
+  id        String   @id @default(cuid())
+  
+  // Page identification
+  pageType  PageType // HOME or STORE_PAGE
+  storeId   String?  @map("store_id") // Only for STORE_PAGE type
+  
+  // Page metadata
+  title       String   @default("Untitled Page")
+  slug        String?  // URL-friendly identifier for store pages
+  isPublished Boolean  @default(false) @map("is_published")
+  
+  // Page configuration stored as JSON
+  // Structure: { sections: [...], settings: {...} }
+  config    Json
+  
+  // Timestamps
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  
+  // Relations
+  store Store? @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  @@unique([pageType, storeId]) // One config per store, one for homepage
+  @@index([storeId])
+  @@index([pageType])
+  @@map("page_configs")
+}
+
+// Enum for page types
+enum PageType {
+  HOME       // Main Pondeer homepage
+  STORE_PAGE // Individual store page
+}
+
+// =============================================================================
+// NOTES FOR FUTURE ENHANCEMENTS
+// =============================================================================
+// 
+// 1. Product Variants:
+//    - Add a separate ProductVariant model for size/color variations
+//    - Link variants to a parent Product
+// 
+// 2. Reviews & Ratings:
+//    - Add ProductReview model with userId, productId, rating, comment
+// 
+// 3. Wishlists:
+//    - Add Wishlist and WishlistItem models
+// 
+// 4. Promotions:
+//    - Add Promotion model for store-wide sales and coupons
+// 
+// 5. Analytics:
+//    - Add PageView and SearchQuery models for business intelligence
+// 
+// 6. Notifications:
+//    - Add Notification model for user alerts (order updates, etc.)
+//
+
