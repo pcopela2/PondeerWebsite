@@ -1,25 +1,25 @@
+'use client';
 
-import React, { useRef, useEffect, useCallback } from 'react';
-import { Product } from '../types';
+import React, { useRef, useEffect } from 'react';
 import ProductCard from './ProductCard';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 
 interface ProductCarouselProps {
   title: string;
-  products: Product[];
+  products: any[];
   icon?: React.ElementType;
   onLoadMore?: () => void;
   hasMore?: boolean;
 }
 
-const ProductCarousel: React.FC<ProductCarouselProps> = ({ title, products, icon: Icon, onLoadMore, hasMore }) => {
+export default function ProductCarousel({ title, products, icon: Icon, onLoadMore, hasMore }: ProductCarouselProps) {
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
 
   const scroll = (direction: 'left' | 'right') => {
     if (scrollContainerRef.current) {
-      const scrollAmount = scrollContainerRef.current.clientWidth * 0.75; 
+      const scrollAmount = scrollContainerRef.current.clientWidth * 0.75;
       scrollContainerRef.current.scrollBy({
         left: direction === 'left' ? -scrollAmount : scrollAmount,
         behavior: 'smooth',
@@ -32,31 +32,31 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({ title, products, icon
     const sentinel = sentinelRef.current;
 
     if (observerRef.current) {
-        observerRef.current.disconnect();
+      observerRef.current.disconnect();
     }
 
     if (hasMore && onLoadMore && scrollContainer && sentinel) {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                if (entries[0].isIntersecting && hasMore) { // Double check hasMore in callback
-                    onLoadMore();
-                }
-            },
-            { 
-                root: scrollContainer, // Observe intersections relative to the scroll container
-                threshold: 0.1,      // Trigger when 10% of sentinel is visible
-            }
-        );
-        observer.observe(sentinel);
-        observerRef.current = observer;
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (entries[0].isIntersecting && hasMore) {
+            onLoadMore();
+          }
+        },
+        { 
+          root: scrollContainer,
+          threshold: 0.1,
+        }
+      );
+      observer.observe(sentinel);
+      observerRef.current = observer;
     }
 
     return () => {
-        if (observerRef.current) {
-            observerRef.current.disconnect();
-        }
+      if (observerRef.current) {
+        observerRef.current.disconnect();
+      }
     };
-  }, [hasMore, onLoadMore, products]); // Re-setup observer if hasMore, onLoadMore, or products list changes
+  }, [hasMore, onLoadMore, products]);
 
   if (!products || products.length === 0) {
     return null;
@@ -69,23 +69,23 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({ title, products, icon
           {Icon && <Icon className="h-5 w-5 sm:h-6 sm:w-6 mr-2 text-purple-600" />}
           {title}
         </h2>
-        {products.length > 3 && ( 
-            <div className="hidden sm:flex items-center space-x-2">
+        {products.length > 3 && (
+          <div className="hidden sm:flex items-center space-x-2">
             <button
-                onClick={() => scroll('left')}
-                className="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-purple-600 transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500"
-                aria-label={`Scroll ${title} left`}
+              onClick={() => scroll('left')}
+              className="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-purple-600 transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500"
+              aria-label={`Scroll ${title} left`}
             >
-                <ChevronLeftIcon className="h-5 w-5" />
+              <ChevronLeftIcon className="h-5 w-5" />
             </button>
             <button
-                onClick={() => scroll('right')}
-                className="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-purple-600 transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500"
-                aria-label={`Scroll ${title} right`}
+              onClick={() => scroll('right')}
+              className="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-purple-600 transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500"
+              aria-label={`Scroll ${title} right`}
             >
-                <ChevronRightIcon className="h-5 w-5" />
+              <ChevronRightIcon className="h-5 w-5" />
             </button>
-            </div>
+          </div>
         )}
       </div>
       <div className="relative">
@@ -100,15 +100,12 @@ const ProductCarousel: React.FC<ProductCarouselProps> = ({ title, products, icon
               <ProductCard product={product} variant="compact" />
             </div>
           ))}
-          {/* Sentinel element for IntersectionObserver */}
           {hasMore && (
             <div ref={sentinelRef} className="flex-shrink-0 w-px h-px" aria-hidden="true"></div>
           )}
-           <div className="flex-shrink-0 w-1"></div>
+          <div className="flex-shrink-0 w-1"></div>
         </div>
       </div>
     </section>
   );
-};
-
-export default ProductCarousel;
+}

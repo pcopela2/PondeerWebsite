@@ -1,17 +1,15 @@
-"use client";
+'use client';
 
-import React from 'react';
 import Link from 'next/link';
-import { Product } from '../types';
-import { useCart } from '../contexts/CartContext';
 import { ShoppingCartIcon, PlusIcon, MinusIcon, TrashIcon } from '@heroicons/react/24/solid';
+import { useCart } from '@/contexts/CartContext';
 
 interface ProductCardProps {
-  product: Product;
-  variant?: 'full' | 'compact'; // New prop
+  product: any;
+  variant?: 'full' | 'compact';
 }
 
-const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'full' }) => {
+export default function ProductCard({ product, variant = 'full' }: ProductCardProps) {
   const { addToCart, cartItems, updateQuantity, removeFromCart } = useCart();
   const itemInCart = cartItems.find(item => item.id === product.id);
 
@@ -38,29 +36,31 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'full' }) 
   };
 
   const isCompact = variant === 'compact';
+  const productName = product.name || product.title;
+  const storeName = product.storeSource || product.storeName;
 
   return (
     <div className={`bg-white rounded-lg shadow-lg overflow-hidden transform hover:scale-105 transition-transform duration-300 flex flex-col group ${isCompact ? 'h-full' : ''}`}>
-      <Link href={`/product-detail/${product.id}`} className="block">
+      <Link href={`/product/${product.id}`} className="block">
         <img 
           src={product.imageUrl} 
-          alt={product.name} 
+          alt={productName} 
           className={`w-full ${isCompact ? 'h-40 sm:h-48' : 'h-48'} object-cover group-hover:opacity-90 transition-opacity`}
         />
       </Link>
       <div className={`p-3 ${isCompact ? 'sm:p-4' : 'p-4'} flex flex-col flex-grow`}>
-        <Link href={`/product-detail/${product.id}`} className="block">
+        <Link href={`/product/${product.id}`} className="block">
           <h3 
             className={`font-semibold text-gray-800 mb-1 truncate group-hover:text-purple-600 transition-colors ${isCompact ? 'text-sm sm:text-base' : 'text-lg'}`} 
-            title={product.name}
+            title={productName}
           >
-            {product.name}
+            {productName}
           </h3>
         </Link>
         
         {!isCompact && (
           <>
-            <p className="text-xs text-gray-500 mb-2">From: {product.storeSource}</p>
+            <p className="text-xs text-gray-500 mb-2">From: {storeName}</p>
             <p className="text-gray-700 mb-2 text-sm leading-relaxed h-16 overflow-y-auto line-clamp-3">{product.description}</p>
           </>
         )}
@@ -105,7 +105,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'full' }) 
               onClick={handleAddToCart}
               disabled={product.inventoryQuantity === 0}
               className={`w-full bg-purple-600 text-white py-2 px-3 rounded-md hover:bg-purple-700 transition-colors flex items-center justify-center ${isCompact ? 'text-xs sm:text-sm' : 'text-sm'} disabled:bg-gray-400 disabled:cursor-not-allowed`}
-              aria-label={`Add ${product.name} to cart`}
+              aria-label={`Add ${productName} to cart`}
             >
               <ShoppingCartIcon className="h-4 w-4 sm:h-5 sm:w-5 mr-1 sm:mr-2" />
               {product.inventoryQuantity === 0 ? 'Out of Stock' : (isCompact ? 'Add' : 'Add to Cart')}
@@ -115,6 +115,4 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, variant = 'full' }) 
       </div>
     </div>
   );
-};
-
-export default ProductCard;
+}

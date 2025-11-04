@@ -1,106 +1,81 @@
-import React, { useState } from 'react';
-import { XMarkIcon, MapPinIcon } from '@heroicons/react/24/outline';
+'use client';
+
+import { useState } from 'react';
+import { XMarkIcon } from '@heroicons/react/24/outline';
 
 interface ZipCodePromptModalProps {
   isOpen: boolean;
-  onClose: () => void; // Corresponds to handleZipModalCloseWithoutChoice
-  onZipSubmit: (zip: string) => void;
+  onClose: () => void;
+  onZipSubmit: (zip: string) => Promise<void>;
   onShopAllUS: () => void;
-  initialError: string | null;
+  initialError?: string | null;
 }
 
-const ZipCodePromptModal: React.FC<ZipCodePromptModalProps> = ({
+export default function ZipCodePromptModal({
   isOpen,
   onClose,
   onZipSubmit,
   onShopAllUS,
   initialError
-}) => {
+}: ZipCodePromptModalProps) {
   const [zip, setZip] = useState('');
-  const [inputError, setInputError] = useState<string | null>(null);
-
-  const handleSubmitZip = () => {
-    if (!/^\d{5}(-\d{4})?$/.test(zip)) {
-      setInputError('Please enter a valid 5-digit ZIP code (e.g., 90210).');
-      return;
-    }
-    setInputError(null);
-    onZipSubmit(zip);
-  };
-
-  const handleShopAll = () => {
-    setInputError(null);
-    onShopAllUS();
-  }
+  const [error, setError] = useState<string | null>(initialError || null);
 
   if (!isOpen) return null;
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const zipPattern = /^\d{5}(-\d{4})?$/;
+    if (!zipPattern.test(zip)) {
+      setError('Please enter a valid ZIP code');
+      return;
+    }
+    await onZipSubmit(zip);
+  };
+
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-[60] p-4" role="dialog" aria-modal="true" aria-labelledby="zip-modal-title">
-      <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-lg transform transition-all">
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
         <div className="flex justify-between items-center mb-4">
-          <h2 id="zip-modal-title" className="text-xl font-semibold text-gray-800 flex items-center">
-            <MapPinIcon className="h-6 w-6 mr-2 text-purple-600" />
-            Help Us Find Local Products
-          </h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
-            aria-label="Close"
-          >
+          <h2 className="text-xl font-semibold text-gray-800">Choose your location</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
             <XMarkIcon className="h-6 w-6" />
           </button>
         </div>
 
-        <p className="text-sm text-gray-600 mb-2">
-          {initialError || "We couldn't automatically determine your location."}
-        </p>
         <p className="text-sm text-gray-600 mb-4">
-          To show you products from stores nearby, please enter your ZIP code. Alternatively, you can browse products from all over the US.
+          Delivery options and product availability may vary by location.
         </p>
-        
-        {inputError && (
-            <p className="text-sm text-red-600 mb-3">{inputError}</p>
-        )}
 
-        <div className="mb-4">
-          <label htmlFor="zip-code-input" className="block text-sm font-medium text-gray-700">
-            Enter your ZIP Code (e.g., 90210)
-          </label>
+        <form onSubmit={handleSubmit} className="mb-4">
           <input
             type="text"
-            id="zip-code-input"
             value={zip}
-            onChange={(e) => setZip(e.target.value)}
-            placeholder="Your 5-digit ZIP Code"
-            className={`mt-1 block w-full px-3 py-2 border ${inputError ? 'border-red-500' : 'border-gray-300'} rounded-md shadow-sm focus:outline-none focus:ring-purple-500 focus:border-purple-500 sm:text-sm`}
-            aria-describedby="zip-input-error"
+            onChange={(e) => {
+              setZip(e.target.value);
+              setError(null);
+            }}
+            placeholder="Enter ZIP code"
+            className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500"
           />
-           {inputError && <p id="zip-input-error" className="text-xs text-red-500 mt-1">{inputError}</p>}
-        </div>
-        
-        <p className="text-xs text-gray-500 mb-6">
-            Providing your ZIP code helps us find relevant products. We use a default central US location for ZIP-based searches in this demo.
-        </p>
-
-        <div className="flex flex-col sm:flex-row justify-end space-y-3 sm:space-y-0 sm:space-x-3">
+          {error && <p className="text-red-500 text-sm mt-1">{error}</p>}
           <button
-            onClick={handleShopAll}
-            className="w-full sm:w-auto px-4 py-2 border border-purple-600 text-purple-600 rounded-md hover:bg-purple-50 transition-colors text-sm font-medium"
+            type="submit"
+            className="w-full mt-3 bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700 transition-colors"
           >
-            Shop All US Instead
+            Apply
           </button>
+        </form>
+
+        <div className="text-center">
           <button
-            onClick={handleSubmitZip}
-            disabled={!zip.trim()}
-            className="w-full sm:w-auto px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 transition-colors text-sm font-medium disabled:bg-gray-300"
+            onClick={onShopAllUS}
+            className="text-purple-600 hover:text-purple-800 text-sm font-medium"
           >
-            Use ZIP Code
+            Or ship to all US
           </button>
         </div>
       </div>
     </div>
   );
-};
-
-export default ZipCodePromptModal;
+}

@@ -1,0 +1,182 @@
+// =============================================================================
+// SIMPLIFIED PONDEER DATABASE SCHEMA - Matches Restored Backup
+// =============================================================================
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// =============================================================================
+// USER MANAGEMENT
+// =============================================================================
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  firstName String?  @map("firstName")
+  lastName  String?  @map("lastName")
+  role      Role     @default(USER)
+  createdAt DateTime @default(now()) @map("createdAt")
+  updatedAt DateTime @updatedAt @map("updatedAt")
+  
+  // Relations
+  storeUsers StoreUser[]
+  orders     Order[]
+  
+  @@map("User")
+}
+
+enum Role {
+  USER
+  STORE_OWNER
+  STORE_ASSOCIATE
+  ADMIN
+  
+  @@map("Role")
+}
+
+// =============================================================================
+// STORE MANAGEMENT
+// =============================================================================
+
+model Store {
+  id               String    @id @default(cuid())
+  name             String
+  shopifyDomain    String?   @unique @map("shopifyDomain")
+  stripeAccountId  String?   @unique @map("stripeAccountId")
+  location         String
+  createdAt        DateTime  @default(now()) @map("createdAt")
+  updatedAt        DateTime  @updatedAt @map("updatedAt")
+  
+  // Relations
+  products    Product[]
+  storeUsers  StoreUser[]
+  pageConfigs PageConfig[]
+  
+  @@map("Store")
+}
+
+model StoreUser {
+  id        String   @id @default(cuid())
+  userId    String   @map("userId")
+  storeId   String   @map("storeId")
+  role      Role     @default(STORE_ASSOCIATE)
+  createdAt DateTime @default(now()) @map("createdAt")
+  updatedAt DateTime @updatedAt @map("updatedAt")
+  
+  // Relations
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, storeId])
+  @@map("StoreUser")
+}
+
+// =============================================================================
+// PRODUCT CATALOG
+// =============================================================================
+
+model Product {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  image       String
+  price       Float
+  storeId     String    @map("storeId")
+  shopifyId   String?   @map("shopifyId")
+  isVisible   Boolean   @default(true) @map("isVisible")
+  createdAt   DateTime  @default(now()) @map("createdAt")
+  updatedAt   DateTime  @updatedAt @map("updatedAt")
+  
+  // Relations
+  store     Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  cartItems CartItem[]
+  
+  @@index([shopifyId])
+  @@map("Product")
+}
+
+// =============================================================================
+// ORDERS & CART
+// =============================================================================
+
+model Order {
+  id            String      @id @default(cuid())
+  userId        String      @map("userId")
+  total         Float
+  status        OrderStatus
+  splitMetadata Json        @map("splitMetadata")
+  createdAt     DateTime    @default(now()) @map("createdAt")
+  updatedAt     DateTime    @updatedAt @map("updatedAt")
+  
+  // Relations
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cartItems CartItem[]
+  
+  @@map("Order")
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  RETURNED
+  
+  @@map("OrderStatus")
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  sessionId String   @map("sessionId")
+  productId String   @map("productId")
+  quantity  Int
+  orderId   String?  @map("orderId")
+  createdAt DateTime @default(now()) @map("createdAt")
+  updatedAt DateTime @updatedAt @map("updatedAt")
+  
+  // Relations
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  order   Order?  @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  
+  @@map("CartItem")
+}
+
+// =============================================================================
+// PAGE BUILDER SYSTEM
+// =============================================================================
+
+model PageConfig {
+  id          String   @id @default(cuid())
+  pageType    PageType @map("page_type")
+  storeId     String?  @map("store_id")
+  title       String   @default("Untitled Page")
+  slug        String?
+  isPublished Boolean  @default(false) @map("is_published")
+  config      Json
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  
+  // Relations
+  store Store? @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  
+  @@unique([pageType, storeId])
+  @@index([storeId])
+  @@index([pageType])
+  @@map("page_configs")
+}
+
+enum PageType {
+  HOME
+  STORE_PAGE
+  
+  @@map("PageType")
+}
+

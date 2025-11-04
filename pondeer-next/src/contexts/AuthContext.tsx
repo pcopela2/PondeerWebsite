@@ -1,173 +1,130 @@
-"use client";
+'use client';
 
-import React, { createContext, useState, useContext, ReactNode, useEffect, useCallback } from 'react';
-import { User, UserRole } from '../types';
-import { PREDEFINED_USERS, MOCK_USER_DB_KEY } from '../constants'; // For simulated users
+import React, { createContext, useState, useContext, ReactNode, useEffect } from 'react';
+import { CurrentUser } from '@/types';
 
 interface AuthContextType {
-  currentUser: User | null;
+  currentUser: CurrentUser | null;
   isLoading: boolean;
-  login: (email: string, passwordAttempt: string) => Promise<User | null>;
-  register: (email: string, passwordAttempt: string, role?: UserRole, isStoreOwner?: boolean) => Promise<User | null>;
-  logout: () => void;
-  updateCurrentUserData: (updates: Partial<User>) => void;
-  error: string | null;
+  login: (email: string, password: string) => Promise<boolean>;
+  register: (email: string, password: string, firstName?: string, lastName?: string, role?: string) => Promise<boolean>;
+  logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Helper function to simulate password hashing (DO NOT USE IN PRODUCTION)
-const mockHashPassword = (password: string): string => `hashed_${password}`;
-// Helper function to simulate password verification (DO NOT USE IN PRODUCTION)
-const mockVerifyPassword = (passwordAttempt: string, storedHash: string): boolean => mockHashPassword(passwordAttempt) === storedHash;
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true); // Start with loading true to check localStorage
-  const [error, setError] = useState<string | null>(null);
-
-  const getSimulatedUserDB = useCallback((): User[] => {
+  const fetchCurrentUser = async () => {
     try {
-      const dbString = localStorage.getItem(MOCK_USER_DB_KEY);
-      if (dbString) {
-        return JSON.parse(dbString) as User[];
+      console.log('[AuthContext] Checking authentication...');
+      const res = await fetch('/api/auth/me');
+      console.log('[AuthContext] Auth check response:', res.status);
+      if (res.ok) {
+        const data = await res.json();
+        console.log('[AuthContext] User data:', data.data?.user);
+        setCurrentUser(data.data.user);
+      } else {
+        console.log('[AuthContext] No authenticated user');
+        setCurrentUser(null);
       }
-    } catch (e) {
-      console.error("Failed to parse user DB from localStorage", e);
+    } catch (error) {
+      console.error('[AuthContext] Auth check failed:', error);
+      setCurrentUser(null);
+    } finally {
+      setIsLoading(false);
     }
-    const initialUsers: User[] = PREDEFINED_USERS.map(u => ({
-      id: u.id,
-      email: u.email,
-      role: u.role,
-      passwordHash: mockHashPassword(u.password),
-      ownedStoreId: u.role === 'store_owner' ? undefined : undefined, // Initially, no predefined owner has a store linked this way
-    }));
-    localStorage.setItem(MOCK_USER_DB_KEY, JSON.stringify(initialUsers));
-    return initialUsers;
-  }, []);
-  
-  const saveSimulatedUserDB = useCallback((db: User[]) => {
-    try {
-      localStorage.setItem(MOCK_USER_DB_KEY, JSON.stringify(db));
-    } catch (e) {
-      console.error("Failed to save user DB to localStorage", e);
-    }
-  }, []);
+  };
 
   useEffect(() => {
-    setIsLoading(true);
-    try {
-      const storedUserString = sessionStorage.getItem('currentUser');
-      if (storedUserString) {
-        const userFromSession = JSON.parse(storedUserString) as User;
-        const usersDB = getSimulatedUserDB();
-        const dbUser = usersDB.find(u => u.id === userFromSession.id);
-        if (dbUser) {
-          // Ensure the user from DB (which might have more up-to-date role/ownedStoreId from other sessions/logic) is used
-          // And merge session data like ownedStoreId if it was updated more recently in this session
-           const mergedUser = { ...dbUser, ownedStoreId: userFromSession.ownedStoreId || dbUser.ownedStoreId };
-           const { passwordHash, ...userToStore } = mergedUser;
-          setCurrentUser(userToStore);
-        } else {
-          sessionStorage.removeItem('currentUser'); 
-        }
-      }
-    } catch (e) {
-      console.error("Failed to load current user from session storage", e);
-      sessionStorage.removeItem('currentUser');
-    }
-    setIsLoading(false);
-  }, [getSimulatedUserDB]);
-
-  const login = useCallback(async (email: string, passwordAttempt: string): Promise<User | null> => {
-    setIsLoading(true);
-    setError(null);
-    await new Promise(resolve => setTimeout(resolve, 500)); 
-
-    const usersDB = getSimulatedUserDB();
-    const user = usersDB.find(u => u.email.toLowerCase() === email.toLowerCase());
-
-    if (user && user.passwordHash && mockVerifyPassword(passwordAttempt, user.passwordHash)) {
-      const { passwordHash, ...userToStore } = user; 
-      setCurrentUser(userToStore);
-      sessionStorage.setItem('currentUser', JSON.stringify(userToStore));
-      setIsLoading(false);
-      return userToStore;
-    }
-    setError('Invalid email or password.');
-    setIsLoading(false);
-    return null;
-  }, [getSimulatedUserDB]);
-
-  const register = useCallback(async (email: string, passwordAttempt: string, roleParam?: UserRole, isStoreOwner?: boolean): Promise<User | null> => {
-    setIsLoading(true);
-    setError(null);
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    const usersDB = getSimulatedUserDB();
-    if (usersDB.some(u => u.email.toLowerCase() === email.toLowerCase())) {
-      setError('Email already exists.');
-      setIsLoading(false);
-      return null;
-    }
-
-    const determinedRole: UserRole = isStoreOwner ? 'store_owner' : (roleParam || 'user');
-
-    const newUser: User = {
-      id: `user-${Date.now().toString()}`,
-      email: email.toLowerCase(),
-      role: determinedRole,
-      passwordHash: mockHashPassword(passwordAttempt),
-    };
-    
-    usersDB.push(newUser);
-    saveSimulatedUserDB(usersDB);
-
-    const { passwordHash, ...userToStore } = newUser;
-    setCurrentUser(userToStore);
-    sessionStorage.setItem('currentUser', JSON.stringify(userToStore));
-    setIsLoading(false);
-    return userToStore;
-  }, [getSimulatedUserDB, saveSimulatedUserDB]);
-
-  const logout = useCallback(() => {
-    setCurrentUser(null);
-    sessionStorage.removeItem('currentUser');
-    setError(null);
+    fetchCurrentUser();
   }, []);
 
-  const updateCurrentUserData = useCallback((updates: Partial<User>) => {
-    setCurrentUser(prevUser => {
-      if (!prevUser) return null;
-      const updatedUser = { ...prevUser, ...updates };
-      // Ensure passwordHash is not part of the updates meant for client-side state or session storage.
-      // If passwordHash needs update, it should be handled differently (e.g. by a specific password change function).
-      const { passwordHash, ...userToStore } = updatedUser;
-      sessionStorage.setItem('currentUser', JSON.stringify(userToStore));
+  const login = async (email: string, password: string): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json();
       
-      // Also update the "DB" if persistent fields like role or ownedStoreId changed
-      const usersDB = getSimulatedUserDB();
-      const userIndex = usersDB.findIndex(u => u.id === updatedUser.id);
-      if (userIndex !== -1) {
-        // Only update relevant fields in the mock DB
-        usersDB[userIndex] = { ...usersDB[userIndex], ...updates };
-        saveSimulatedUserDB(usersDB);
+      if (res.ok) {
+        // Login successful - set the user data from the response
+        console.log('[AuthContext] Login successful, setting user:', data.data.user);
+        setCurrentUser(data.data.user);
+        setIsLoading(false); // Make sure loading is false
+        return true;
+      } else {
+        // Login failed - log the error for debugging
+        console.error('Login failed:', data.error || 'Unknown error');
+        return false;
       }
-      return userToStore;
-    });
-  }, [getSimulatedUserDB, saveSimulatedUserDB]);
+    } catch (error) {
+      // Network or other error occurred
+      console.error('Login request failed:', error);
+      return false;
+    }
+  };
+
+  const register = async (
+    email: string,
+    password: string,
+    firstName?: string,
+    lastName?: string,
+    role?: string
+  ): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, firstName, lastName, role: role || 'USER' }),
+      });
+
+      const data = await res.json();
+      
+      if (res.ok) {
+        // Registration successful - set the user data from the response
+        setCurrentUser(data.data.user);
+        return true;
+      } else {
+        // Registration failed - log the error for debugging
+        console.error('Registration failed:', data.error || 'Unknown error');
+        return false;
+      }
+    } catch (error) {
+      // Network or other error occurred
+      console.error('Registration request failed:', error);
+      return false;
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      setCurrentUser(null);
+    } catch {
+      setCurrentUser(null);
+    }
+  };
+
+  const refreshUser = async () => {
+    await fetchCurrentUser();
+  };
 
   return (
-    <AuthContext.Provider value={{ currentUser, isLoading, login, register, logout, error, updateCurrentUserData }}>
+    <AuthContext.Provider value={{ currentUser, isLoading, login, register, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );
-};
+}
 
-export const useAuth = (): AuthContextType => {
+export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
+  if (!context) throw new Error('useAuth must be used within AuthProvider');
   return context;
-};
+}
