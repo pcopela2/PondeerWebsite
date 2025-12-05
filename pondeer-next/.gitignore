@@ -193,3 +193,5 @@ backups/
 # Shopify specific
 .shopify/
 config/settings_data.json
+# Security
+cookies.txt
