@@ -35,7 +35,7 @@ else
 fi
 
 echo "📋 Recommended Approach:"
-echo "1. Open Supabase SQL Editor: https://app.supabase.com/project/pmkmgcorqujxgyeyavgv/sql/new"
+echo "1. Open Supabase SQL Editor: https://app.supabase.com/project/[PROJECT-REF]/sql/new"
 echo "2. Open backup file in text editor: $BACKUP_FILE"
 echo "3. Copy entire contents"
 echo "4. Paste into SQL Editor"

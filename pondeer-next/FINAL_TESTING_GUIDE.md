@@ -4,7 +4,7 @@
 
 ### 1. Database Connection
 - **Fixed:** Direct connection string (special characters don't need URL encoding)
-- **Connection:** `postgresql://postgres:2Becooll!!!@db.pmkmgcorqujxgyeyavgv.supabase.co:5432/postgres`
+- **Connection:** `postgresql://postgres:[YOUR-PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres`
 
 ### 2. Authentication
 - ✅ Login/register routes use correct `password` field

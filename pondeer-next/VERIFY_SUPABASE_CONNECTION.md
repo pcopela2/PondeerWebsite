@@ -7,7 +7,7 @@ The database connection test is failing. After resuming a paused Supabase projec
 
 ### Step 1: Check Supabase Dashboard
 1. Go to https://app.supabase.com/
-2. Select your project (`pmkmgcorqujxgyeyavgv`)
+2. Select your project (`[PROJECT-REF]`)
 3. Check the project status - should show "Active" (not "Paused")
 4. Wait 2-5 minutes if it just resumed
 
@@ -22,7 +22,7 @@ The database connection test is failing. After resuming a paused Supabase projec
    
    OR for direct connection:
    ```
-   postgresql://postgres:[YOUR-PASSWORD]@db.pmkmgcorqujxgyeyavgv.supabase.co:5432/postgres
+   postgresql://postgres:[YOUR-PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres
    ```
 
 ### Step 3: Update .env File
@@ -30,7 +30,7 @@ Update `/pondeer-next/.env` with the correct connection string:
 
 **Option A: Direct Connection (Port 5432)**
 ```bash
-DATABASE_URL="postgresql://postgres:YOUR-PASSWORD@db.pmkmgcorqujxgyeyavgv.supabase.co:5432/postgres"
+DATABASE_URL="postgresql://postgres:YOUR-PASSWORD@db.[PROJECT-REF].supabase.co:5432/postgres"
 ```
 
 **Option B: Connection Pooler (Port 6543) - Recommended for migrations**

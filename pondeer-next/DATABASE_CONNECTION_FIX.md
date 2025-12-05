@@ -29,7 +29,7 @@ This is likely due to:
 
 ### Step 1: Go to Supabase Dashboard
 
-1. Open: https://app.supabase.com/project/pmkmgcorqujxgyeyavgv
+1. Open: https://app.supabase.com/project/[PROJECT-REF]
 2. Click **Settings** (⚙️ icon) in the left sidebar
 3. Click **Database**
 
@@ -39,7 +39,7 @@ Scroll down to **Connection Pooling** section. You'll see two options:
 
 #### Option A: Transaction Mode (Recommended)
 ```
-postgresql://postgres.pmkmgcorqujxgyeyavgv:[YOUR-PASSWORD]@aws-0-[region].pooler.supabase.com:6543/postgres
+postgresql://postgres.[PROJECT-REF]:[YOUR-PASSWORD]@aws-0-[region].pooler.supabase.com:6543/postgres
 ```
 - Port: **6543**
 - Mode: Transaction pooling
@@ -47,7 +47,7 @@ postgresql://postgres.pmkmgcorqujxgyeyavgv:[YOUR-PASSWORD]@aws-0-[region].pooler
 
 #### Option B: Session Mode
 ```
-postgresql://postgres.pmkmgcorqujxgyeyavgv:[YOUR-PASSWORD]@aws-0-[region].pooler.supabase.com:5432/postgres
+postgresql://postgres.[PROJECT-REF]:[YOUR-PASSWORD]@aws-0-[region].pooler.supabase.com:5432/postgres
 ```
 - Port: **5432**
 - Mode: Session pooling
@@ -59,7 +59,7 @@ postgresql://postgres.pmkmgcorqujxgyeyavgv:[YOUR-PASSWORD]@aws-0-[region].pooler
 2. It will automatically include your password
 3. The string should look like:
    ```
-   postgresql://postgres.pmkmgcorqujxgyeyavgv:YOUR_PASSWORD@aws-0-us-west-1.pooler.supabase.com:6543/postgres
+   postgresql://postgres.[PROJECT-REF]:YOUR_PASSWORD@aws-0-us-west-1.pooler.supabase.com:6543/postgres
    ```
 
 ### Step 4: Update Your .env File
@@ -73,7 +73,7 @@ DATABASE_URL="<paste-your-connection-string-here>"
 
 Example:
 ```bash
-DATABASE_URL="postgresql://postgres.pmkmgcorqujxgyeyavgv:2Becooll!!!@aws-0-us-west-1.pooler.supabase.com:6543/postgres"
+DATABASE_URL="postgresql://postgres.[PROJECT-REF]:[YOUR-PASSWORD]@aws-0-us-west-1.pooler.supabase.com:6543/postgres"
 ```
 
 ### Step 5: Restart the Server
@@ -107,7 +107,7 @@ Go to: http://localhost:3000/login
 If the pooler URL doesn't work, try adding this to your connection string:
 
 ```bash
-DATABASE_URL="postgresql://postgres:2Becooll!!!@db.pmkmgcorqujxgyeyavgv.supabase.co:5432/postgres?sslmode=require&connect_timeout=10"
+DATABASE_URL="postgresql://postgres:[YOUR-PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres?sslmode=require&connect_timeout=10"
 ```
 
 ---
@@ -116,7 +116,7 @@ DATABASE_URL="postgresql://postgres:2Becooll!!!@db.pmkmgcorqujxgyeyavgv.supabase
 
 ### Check Supabase Database Status
 
-1. Go to Supabase Dashboard: https://app.supabase.com/project/pmkmgcorqujxgyeyavgv
+1. Go to Supabase Dashboard: https://app.supabase.com/project/[PROJECT-REF]
 2. Check if the database shows as **Active** (not **Paused**)
 3. If paused, click **Resume** and wait 1-2 minutes
 

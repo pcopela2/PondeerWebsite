@@ -7,7 +7,7 @@ You're currently looking at the "Connection pooling configuration" section, but 
 ## Steps:
 
 ### 1. Stay on the Database Settings Page
-You're already at: https://app.supabase.com/project/pmkmgcorqujxgyeyavgv/settings/database
+You're already at: https://app.supabase.com/project/[PROJECT-REF]/settings/database
 
 ### 2. Scroll DOWN on that page
 
@@ -28,7 +28,7 @@ postgresql://postgres.[PROJECT-REF]:[YOUR-PASSWORD]@aws-0-us-west-1.pooler.supab
 
 Or for direct connection:
 ```
-postgresql://postgres:[YOUR-PASSWORD]@db.pmkmgcorqujxgyeyavgv.supabase.co:5432/postgres
+postgresql://postgres:[YOUR-PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres
 ```
 
 ### 4. If You Still Can't Find It
@@ -46,7 +46,7 @@ Try these alternative locations:
 If you can't find the pooler URL, we can try using the direct connection with better settings:
 
 ```bash
-DATABASE_URL="postgresql://postgres:2Becooll!!!@db.pmkmgcorqujxgyeyavgv.supabase.co:5432/postgres?sslmode=require&connect_timeout=10&application_name=pondeer"
+DATABASE_URL="postgresql://postgres:[YOUR-PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres?sslmode=require&connect_timeout=10&application_name=pondeer"
 ```
 
 ---
@@ -59,7 +59,7 @@ Since finding the pooler URL is taking time, let's update your `.env` with an im
 2. Replace the `DATABASE_URL` line with:
 
 ```
-DATABASE_URL="postgresql://postgres:2Becooll!!!@db.pmkmgcorqujxgyeyavgv.supabase.co:5432/postgres?sslmode=require&connect_timeout=15&pool_timeout=15"
+DATABASE_URL="postgresql://postgres:[YOUR-PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres?sslmode=require&connect_timeout=15&pool_timeout=15"
 ```
 
 3. Restart the server:

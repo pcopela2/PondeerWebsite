@@ -5,7 +5,7 @@
 Your `.env` file now has the **correct** connection string with URL-encoded special characters:
 
 ```
-DATABASE_URL="postgresql://postgres.pmkmgcorqujxgyeyavgv:2Becooll%21%21%21@aws-0-us-west-1.pooler.supabase.com:6543/postgres"
+DATABASE_URL="postgresql://postgres.[PROJECT-REF]:2Becooll%21%21%21@aws-0-us-west-1.pooler.supabase.com:6543/postgres"
 ```
 
 ✅ Special characters (`!!!`) are properly encoded as `%21%21%21`  

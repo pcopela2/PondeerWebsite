@@ -5,7 +5,7 @@ Since the Prisma connection isn't working yet, you can run the migration directl
 ## Option 1: Run SQL in Supabase Dashboard (Recommended)
 
 1. **Open Supabase SQL Editor**
-   - Go to https://app.supabase.com/project/pmkmgcorqujxgyeyavgv
+   - Go to https://app.supabase.com/project/[PROJECT-REF]
    - Click on **SQL Editor** in the left sidebar
    - Click **New query**
 
@@ -34,7 +34,7 @@ If you want to use Prisma migrations (recommended for future migrations):
      ```
    - OR for direct connection (port 5432):
      ```
-     postgresql://postgres:[PASSWORD]@db.pmkmgcorqujxgyeyavgv.supabase.co:5432/postgres
+     postgresql://postgres:[PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres
      ```
 
 2. **Update .env File**

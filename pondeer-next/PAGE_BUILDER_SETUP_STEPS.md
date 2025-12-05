@@ -37,7 +37,7 @@ Packages already installed:
 **File:** `migrations/add-page-builder.sql`
 
 ### Instructions:
-1. Open Supabase SQL Editor: https://app.supabase.com/project/pmkmgcorqujxgyeyavgv/sql/new
+1. Open Supabase SQL Editor: https://app.supabase.com/project/[PROJECT-REF]/sql/new
 2. Open file: `pondeer-next/migrations/add-page-builder.sql`
 3. Copy entire contents
 4. Paste into SQL Editor

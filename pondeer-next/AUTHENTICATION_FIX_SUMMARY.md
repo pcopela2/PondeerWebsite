@@ -17,8 +17,8 @@ Your Pondeer app's authentication system was not working because of **missing en
 
 ### 2. Malformed DATABASE_URL
 **Problem:** The connection string in `.env.example` had incorrect syntax:
-- ❌ Wrong: `db.https://pmkmgcorqujxgyeyavgv.supabase.co.supabase.co`
-- ✅ Correct: `db.pmkmgcorqujxgyeyavgv.supabase.co`
+- ❌ Wrong: `db.https://[PROJECT-REF].supabase.co.supabase.co`
+- ✅ Correct: `db.[PROJECT-REF].supabase.co`
 
 **Solution:** Fixed the connection string format and URL-encoded special characters in the password (`!` → `%21`).
 
@@ -298,7 +298,7 @@ If you encounter any issues:
    ```
 
 4. **Check Supabase dashboard:**
-   https://app.supabase.com/project/pmkmgcorqujxgyeyavgv
+   https://app.supabase.com/project/[PROJECT-REF]
 
 ---
 

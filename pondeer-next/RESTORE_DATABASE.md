@@ -6,7 +6,7 @@ We need to restore your old database backup to Supabase, then apply the page bui
 ## ✅ Option 1: Restore via Supabase Dashboard (Recommended - USE THIS!)
 
 ### Step 1: Access Supabase SQL Editor
-1. Go to: https://app.supabase.com/project/pmkmgcorqujxgyeyavgv/sql/new
+1. Go to: https://app.supabase.com/project/[PROJECT-REF]/sql/new
 2. Click **SQL Editor** in the left sidebar (if not already there)
 3. Click **New query** (or you should see an empty editor)
 
@@ -47,7 +47,7 @@ If you have `psql` installed and the correct connection string:
 # Settings → Database → Connection string → URI
 
 # Restore the backup
-psql "postgresql://postgres:[PASSWORD]@db.pmkmgcorqujxgyeyavgv.supabase.co:5432/postgres" < "/Users/parkercopeland/Downloads/db_cluster-21-06-2025@20-26-08.backup"
+psql "postgresql://postgres:[PASSWORD]@db.[PROJECT-REF].supabase.co:5432/postgres" < "/Users/parkercopeland/Downloads/db_cluster-21-06-2025@20-26-08.backup"
 ```
 
 ---
